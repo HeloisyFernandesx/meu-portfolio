@@ -1,0 +1,8 @@
+protocolo;solicitante;tipo;data;valor
+REQ-1001;Pessoa A;Reembolso;2026-11-20;120,50
+REQ-1002;Pessoa B;Reembolso;2026-11-21;0
+REQ-1003;Pessoa C;Cadastro;;75,00
+REQ-1004;Pessoa D;Reembolso;data-inválida;abc
+REQ-1005;Pessoa E;Reembolso;2026-11-22;89,90
+REQ-1005;Pessoa F;Cadastro;2026-11-22;42,00
+REQ-1007;;Cadastro;2026-11-23;35,00
