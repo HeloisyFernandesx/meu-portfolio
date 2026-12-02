@@ -28,7 +28,7 @@ Automatizar dados incompletos ou inconsistentes pode propagar erros. O FluxoOK s
 ## Executar localmente
 
 1. Instale Python 3.10 ou superior.
-2. No terminal, entre na pasta `fluxook`.
+2. No terminal, entre na pasta `projetos/fluxook` (ou na pasta do projeto, se baixou apenas essa pasta).
 3. Crie e ative um ambiente virtual:
 
    ```bash
@@ -57,7 +57,7 @@ O arquivo deve conter estas colunas: `protocolo`, `solicitante`, `tipo`, `data` 
 
 ## Como explicar em uma entrevista
 
-> “Fiz um protótipo de triagem antes da automação. Ele lê registros de um CSV, aplica regras de qualidade, mostra os motivos das exceções e encaminha o que precisa de julgamento para revisão humana. Também exibe métricas e exporta o resultado para facilitar o acompanhamento.”
+> “Montei um protótipo de estudo, com apoio de uma ferramenta de IA, para praticar triagem antes da automação. Ele lê registros de um CSV, aplica regras de qualidade, mostra os motivos das exceções e encaminha o que precisa de julgamento para revisão humana. Também exibe métricas e exporta o resultado para facilitar o acompanhamento.”
 
 ## Próximas melhorias possíveis
 
