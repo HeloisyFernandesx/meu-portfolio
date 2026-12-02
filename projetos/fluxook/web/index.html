@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="description" content="Protótipo FluxoOK para validar dados de processos e encaminhar exceções para revisão humana.">
+  <title>FluxoOK — Triagem de processos</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #10243a;
+      --navy-soft: #1b3954;
+      --ink: #24384b;
+      --muted: #607487;
+      --teal: #087e82;
+      --blue: #187da1;
+      --line: #dce5eb;
+      --surface: #ffffff;
+      --canvas: #f3f7f9;
+      --good: #12674f;
+      --good-bg: #e1f4eb;
+      --review: #86530b;
+      --review-bg: #fff1d7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    button, input { font: inherit; }
+    .topbar { height: 8px; background: linear-gradient(90deg, var(--blue), #13a69b); }
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    header { background: var(--navy); color: white; padding: 28px 0 34px; }
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+      color: var(--navy); background: #61d6c2; font-weight: 800; font-size: 18px;
+    }
+    .brand { font-size: 18px; font-weight: 750; letter-spacing: .02em; }
+    .eyebrow { color: #6fe0ce; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 8px 0 10px; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -.035em; }
+    .hero-copy { max-width: 720px; margin: 0; color: #d1dfeb; font-size: 18px; }
+    main { padding: 30px 0 52px; }
+    .privacy-note {
+      display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; margin-bottom: 20px;
+      border: 1px solid #b8ddd5; border-radius: 12px; background: #eaf7f3; color: #24584c;
+    }
+    .privacy-note strong { color: #174d41; }
+    .privacy-icon { flex: 0 0 auto; font-size: 19px; line-height: 1.3; }
+    .toolbar, .panel, .metric-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 6px 22px rgba(16, 36, 58, .045);
+    }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; }
+    .toolbar-copy { min-width: 210px; }
+    .toolbar-copy strong { display: block; color: var(--navy); font-size: 17px; }
+    .toolbar-copy span { display: block; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+    .button {
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 15px; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+      font-weight: 700; text-decoration: none; transition: transform .12s ease, background .12s ease;
+    }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button:focus-visible, input:focus-visible { outline: 3px solid #49bcb1; outline-offset: 2px; }
+    .button-primary { background: var(--teal); color: white; }
+    .button-primary:hover:not(:disabled) { background: #066a6e; }
+    .button-secondary { background: white; border-color: #c8d6df; color: var(--navy); }
+    .button-secondary:hover:not(:disabled) { background: #f3f8fa; }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+    .metric-card { padding: 17px 18px; }
+    .metric-label { display: block; color: var(--muted); font-size: 14px; font-weight: 650; }
+    .metric-value { display: block; margin-top: 4px; color: var(--navy); font-size: 30px; line-height: 1.15; font-weight: 780; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: 18px; align-items: stretch; }
+    .panel { padding: 20px; }
+    .panel h2 { margin: 0 0 4px; color: var(--navy); font-size: 20px; line-height: 1.3; }
+    .panel-intro { color: var(--muted); margin: 0 0 18px; }
+    .chart-row { display: grid; grid-template-columns: 168px minmax(0, 1fr) 35px; gap: 12px; align-items: center; margin: 15px 0; }
+    .chart-label { color: var(--ink); font-weight: 650; }
+    .chart-track { height: 13px; overflow: hidden; border-radius: 999px; background: #e9eff3; }
+    .chart-fill { height: 100%; width: 0; border-radius: inherit; transition: width .25s ease; }
+    .chart-fill-ready { background: #159178; }
+    .chart-fill-review { background: #e3a33f; }
+    .chart-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .rule-list { padding: 0 0 0 20px; margin: 15px 0 0; color: var(--ink); }
+    .rule-list li { padding: 3px 0; }
+    .rule-callout { margin-top: 16px; padding: 12px 14px; border-radius: 11px; background: #eff6f8; color: #345265; }
+    .table-panel { margin-top: 18px; padding: 0; overflow: hidden; }
+    .table-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 18px 20px 13px; }
+    .table-heading h2 { margin: 0; color: var(--navy); font-size: 20px; }
+    .table-heading span { color: var(--muted); font-size: 14px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 780px; border-collapse: collapse; }
+    th, td { padding: 13px 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+    th { color: #506578; background: #f7fafb; font-size: 13px; letter-spacing: .02em; }
+    td { font-size: 15px; }
+    tbody tr:hover { background: #f9fcfd; }
+    .status { display: inline-block; max-width: 190px; padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 750; line-height: 1.35; }
+    .status-ready { color: var(--good); background: var(--good-bg); }
+    .status-review { color: var(--review); background: var(--review-bg); }
+    .reason { max-width: 280px; color: #704e1c; }
+    .empty-row { padding: 25px 18px; text-align: center; color: var(--muted); }
+    .message { display: none; margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; }
+    .message.visible { display: block; }
+    .message-error { background: #fff0ee; color: #872f24; border: 1px solid #f0c8c1; }
+    .message-success { background: #eaf7f3; color: #24584c; border: 1px solid #b8ddd5; }
+    footer { padding: 18px 0 26px; color: #65798b; font-size: 14px; }
+    footer a { color: #176f86; }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      header { padding-top: 22px; }
+      .brand-row { margin-bottom: 22px; }
+      .hero-copy { font-size: 16px; }
+      main { padding-top: 20px; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .actions { justify-content: flex-start; width: 100%; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .metric-card { padding: 14px; }
+      .metric-value { font-size: 27px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .chart-row { grid-template-columns: minmax(125px, .8fr) minmax(0, 1fr) 28px; gap: 8px; }
+      .table-heading { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 420px) {
+      .button { flex: 1 1 100%; }
+      .metric-label { font-size: 13px; }
+      .chart-label { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar" aria-hidden="true"></div>
+  <header>
+    <div class="shell">
+      <div class="brand-row"><div class="brand-mark" aria-hidden="true">F</div><div class="brand">FluxoOK</div></div>
+      <div class="eyebrow">Protótipo de qualidade de dados</div>
+      <h1>Automatize o previsível.<br>Revise as exceções.</h1>
+      <p class="hero-copy">Uma demonstração simples de como conferir registros antes de automatizar um processo.</p>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="privacy-note" role="note">
+      <span class="privacy-icon" aria-hidden="true">🔒</span>
+      <div><strong>Seus arquivos ficam no navegador.</strong> A análise acontece nesta página; o CSV enviado não é transmitido para um servidor.</div>
+    </div>
+
+    <section class="toolbar" aria-label="Dados de entrada">
+      <div class="toolbar-copy">
+        <strong>Teste com seus próprios dados</strong>
+        <span>CSV com protocolo, solicitante, tipo, data e valor.</span>
+      </div>
+      <div class="actions">
+        <button class="button button-secondary" id="demoButton" type="button">Carregar exemplo</button>
+        <label class="button button-primary" for="csvInput">Escolher CSV</label>
+        <input class="file-input" id="csvInput" type="file" accept=".csv,text/csv" aria-label="Escolher arquivo CSV">
+        <button class="button button-secondary" id="downloadButton" type="button" disabled>Baixar resultado</button>
+      </div>
+    </section>
+    <div class="message" id="message" role="status" aria-live="polite"></div>
+
+    <section class="metrics" aria-label="Resumo da validação">
+      <article class="metric-card"><span class="metric-label">Registros analisados</span><strong class="metric-value" id="totalMetric">—</strong></article>
+      <article class="metric-card"><span class="metric-label">Prontos para automação</span><strong class="metric-value" id="readyMetric">—</strong></article>
+      <article class="metric-card"><span class="metric-label">Para revisão humana</span><strong class="metric-value" id="reviewMetric">—</strong></article>
+      <article class="metric-card"><span class="metric-label">Prontos (%)</span><strong class="metric-value" id="rateMetric">—</strong></article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel" aria-labelledby="summaryTitle">
+        <h2 id="summaryTitle">Resumo dos resultados</h2>
+        <p class="panel-intro">Cada linha passa pelas mesmas regras antes de receber um status.</p>
+        <div class="chart-row"><span class="chart-label">Pronto para automação</span><div class="chart-track" aria-hidden="true"><div class="chart-fill chart-fill-ready" id="readyBar"></div></div><span class="chart-count" id="readyCount">0</span></div>
+        <div class="chart-row"><span class="chart-label">Revisão humana</span><div class="chart-track" aria-hidden="true"><div class="chart-fill chart-fill-review" id="reviewBar"></div></div><span class="chart-count" id="reviewCount">0</span></div>
+        <div class="rule-callout"><strong>Ideia central:</strong> dados previsíveis podem seguir; informações duvidosas precisam de revisão.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="rulesTitle">
+        <h2 id="rulesTitle">Regras aplicadas</h2>
+        <ul class="rule-list">
+          <li>Confere os campos obrigatórios.</li>
+          <li>Detecta protocolos duplicados.</li>
+          <li>Valida o formato da data.</li>
+          <li>Aceita apenas valores numéricos acima de zero.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="panel table-panel" aria-labelledby="tableTitle">
+      <div class="table-heading"><h2 id="tableTitle">Registros analisados</h2><span id="tableCount">Aguardando dados</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Protocolo</th><th>Solicitante</th><th>Tipo</th><th>Data</th><th>Valor</th><th>Resultado</th><th>Motivos</th></tr></thead>
+          <tbody id="resultsBody"><tr><td class="empty-row" colspan="7">Carregando os dados de exemplo…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Projeto demonstrativo de estudo, com dados fictícios. Não é conectado ao Grupo GR, à Loggi ou a qualquer sistema empresarial.
+    </footer>
+  </main>
+
+  <script>
+    const REQUIRED = ["protocolo", "solicitante", "tipo", "data", "valor"];
+    const state = { records: [], analyzed: [] };
+    const $ = (id) => document.getElementById(id);
+
+    function showMessage(text, kind = "success") {
+      const box = $("message");
+      box.textContent = text;
+      box.className = `message visible message-${kind}`;
+    }
+    function clearMessage() {
+      const box = $("message");
+      box.textContent = "";
+      box.className = "message";
+    }
+    function normalizeHeader(text) {
+      return text.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    function detectDelimiter(text) {
+      const firstLine = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] || "";
+      let quoted = false, commas = 0, semicolons = 0;
+      for (let i = 0; i < firstLine.length; i += 1) {
+        if (firstLine[i] === '"') {
+          if (quoted && firstLine[i + 1] === '"') i += 1;
+          else quoted = !quoted;
+        } else if (!quoted && firstLine[i] === ",") commas += 1;
+        else if (!quoted && firstLine[i] === ";") semicolons += 1;
+      }
+      return semicolons >= commas ? ";" : ",";
+    }
+    function parseCsv(text) {
+      const delimiter = detectDelimiter(text);
+      const source = text.replace(/^\uFEFF/, "");
+      const rows = [];
+      let row = [], field = "", quoted = false;
+      for (let i = 0; i < source.length; i += 1) {
+        const char = source[i];
+        if (char === '"') {
+          if (quoted && source[i + 1] === '"') { field += '"'; i += 1; }
+          else quoted = !quoted;
+        } else if (char === delimiter && !quoted) {
+          row.push(field); field = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && source[i + 1] === "\n") i += 1;
+          row.push(field); field = "";
+          if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+          row = [];
+        } else field += char;
+      }
+      row.push(field);
+      if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+      return rows;
+    }
+    function parseAmount(value) {
+      let text = String(value ?? "").trim().replace(/R\$/gi, "").replace(/\s/g, "");
+      if (!text) return null;
+      if (text.includes(",") && text.includes(".")) {
+        if (text.lastIndexOf(",") > text.lastIndexOf(".")) text = text.replace(/\./g, "").replace(",", ".");
+        else text = text.replace(/,/g, "");
+      } else if (text.includes(",")) text = text.replace(",", ".");
+      const number = Number(text);
+      return Number.isFinite(number) ? number : null;
+    }
+    function validDate(value) {
+      const text = String(value ?? "").trim();
+      if (!text) return false;
+      let year, month, day;
+      const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      const local = text.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
+      if (iso) [, year, month, day] = iso;
+      else if (local) [, day, month, year] = local;
+      else return false;
+      const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+      return date.getUTCFullYear() === Number(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day);
+    }
+    function parseRecords(text) {
+      const rows = parseCsv(text);
+      if (rows.length < 2) throw new Error("O CSV precisa ter cabeçalho e pelo menos uma linha de dados.");
+      const headers = rows[0].map(normalizeHeader);
+      const positions = Object.fromEntries(REQUIRED.map((name) => [name, headers.indexOf(name)]));
+      const missing = REQUIRED.filter((name) => positions[name] < 0);
+      if (missing.length) throw new Error(`Colunas ausentes: ${missing.join(", ")}.`);
+      return rows.slice(1).map((cells) => Object.fromEntries(REQUIRED.map((name) => [name, String(cells[positions[name]] ?? "").trim()])));
+    }
+    function analyze(records) {
+      const protocolCounts = new Map();
+      records.forEach((record) => {
+        const code = record.protocolo.trim().toLocaleUpperCase("pt-BR");
+        if (code) protocolCounts.set(code, (protocolCounts.get(code) || 0) + 1);
+      });
+      return records.map((record) => {
+        const reasons = [];
+        ["protocolo", "solicitante", "tipo"].forEach((field) => {
+          if (!record[field]) reasons.push(`campo obrigatório vazio: ${field}`);
+        });
+        if (!validDate(record.data)) reasons.push("data ausente ou inválida");
+        const amount = parseAmount(record.valor);
+        if (amount === null) reasons.push("valor ausente ou inválido");
+        else if (amount <= 0) reasons.push("valor precisa ser maior que zero");
+        const protocol = record.protocolo.trim().toLocaleUpperCase("pt-BR");
+        if (protocol && protocolCounts.get(protocol) > 1) reasons.push("protocolo duplicado");
+        return { ...record, valorValidado: amount, resultado: reasons.length ? "Revisão humana" : "Pronto para automação", motivos: reasons.join("; ") };
+      });
+    }
+    function addCell(row, value, className = "") {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      if (className) cell.className = className;
+      row.appendChild(cell);
+      return cell;
+    }
+    function render() {
+      const analyzed = state.analyzed;
+      const total = analyzed.length;
+      const ready = analyzed.filter((item) => item.resultado === "Pronto para automação").length;
+      const review = total - ready;
+      const rate = total ? Math.round((ready / total) * 100) : 0;
+      $("totalMetric").textContent = String(total);
+      $("readyMetric").textContent = String(ready);
+      $("reviewMetric").textContent = String(review);
+      $("rateMetric").textContent = `${rate}%`;
+      $("readyCount").textContent = String(ready);
+      $("reviewCount").textContent = String(review);
+      $("readyBar").style.width = `${rate}%`;
+      $("reviewBar").style.width = `${total ? 100 - rate : 0}%`;
+      $("tableCount").textContent = `${total} ${total === 1 ? "registro" : "registros"}`;
+      $("downloadButton").disabled = total === 0;
+
+      const body = $("resultsBody");
+      body.replaceChildren();
+      if (!total) {
+        const row = document.createElement("tr"), cell = document.createElement("td");
+        cell.className = "empty-row"; cell.colSpan = 7; cell.textContent = "Nenhum registro para exibir.";
+        row.appendChild(cell); body.appendChild(row); return;
+      }
+      analyzed.forEach((item) => {
+        const row = document.createElement("tr");
+        addCell(row, item.protocolo);
+        addCell(row, item.solicitante);
+        addCell(row, item.tipo);
+        addCell(row, item.data);
+        addCell(row, item.valor);
+        const statusCell = addCell(row, "");
+        const badge = document.createElement("span");
+        badge.className = `status ${item.motivos ? "status-review" : "status-ready"}`;
+        badge.textContent = item.resultado;
+        statusCell.appendChild(badge);
+        addCell(row, item.motivos || "—", item.motivos ? "reason" : "");
+        body.appendChild(row);
+      });
+    }
+    function escapeCsv(value) {
+      const text = String(value ?? "");
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    function downloadResults() {
+      const headers = ["protocolo", "solicitante", "tipo", "data", "valor", "valor_validado", "resultado", "motivos"];
+      const lines = [headers, ...state.analyzed.map((item) => [item.protocolo, item.solicitante, item.tipo, item.data, item.valor, item.valorValidado ?? "", item.resultado, item.motivos])];
+      const csv = "\uFEFF" + lines.map((line) => line.map(escapeCsv).join(";")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "resultado_fluxook.csv"; link.click();
+      URL.revokeObjectURL(url);
+    }
+    function loadText(text, label) {
+      const records = parseRecords(text);
+      state.records = records;
+      state.analyzed = analyze(records);
+      render();
+      clearMessage();
+      showMessage(`${label}: ${records.length} registros analisados.`, "success");
+    }
+
+    $("demoButton").addEventListener("click", async () => {
+      try {
+        const response = await fetch("./sample_data/solicitacoes.csv", { cache: "no-store" });
+        if (!response.ok) throw new Error("Não foi possível carregar os dados de exemplo.");
+        loadText(await response.text(), "Exemplo fictício carregado");
+      } catch (error) { showMessage(error.message, "error"); }
+    });
+    $("csvInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try { loadText(await file.text(), `Arquivo ${file.name}`); }
+      catch (error) { showMessage(error.message, "error"); }
+      event.target.value = "";
+    });
+    $("downloadButton").addEventListener("click", downloadResults);
+    $("demoButton").click();
+  </script>
+</body>
+</html>
